@@ -77,12 +77,23 @@
             const m = sentences.length;
             if (m === 0 || translations.length === m) return translations;
             if (translations.length < m) return translations; // 段数不足：不补全、不编造
-            // 段数多于句数：保留前 m 条，多余片段按顺序并入靠后的句子，杜绝跨句串句
-            const result = translations.slice(0, m);
-            const leftover = translations.slice(m);
-            let idx = m - leftover.length;
-            for (let j = 0; j < leftover.length; j++) {
-                result[idx + j] = (result[idx + j] || '') + '；' + leftover[j];
+            // 段数多于句数（模型过度拆分）：模型常把含分号/冒号的句子误拆成多条
+            // （因为本应用分句器不按 `;`/`:` 分句，而模型会）。此时按原句中 `;`/`:` 的
+            // 数量把多余片段并回原句，保持顺序、避免把后续句子整体挤错位；
+            // 仍多出的（模型任意多拆）才并入最后一条作为兜底。
+            const result = [];
+            let p = 0;
+            for (let i = 0; i < m && p < translations.length; i++) {
+                const splitPoints = (String(sentences[i]).match(/[;:]/g) || []).length;
+                let take = 1 + splitPoints;
+                const maxTake = translations.length - p - (m - i - 1); // 为剩余句子各留至少一段
+                take = Math.max(1, Math.min(take, maxTake));
+                result.push(translations.slice(p, p + take).join('；'));
+                p += take;
+            }
+            // 兜底：仍有多余片段（模型任意多拆、非分号/冒号场景），并入最后一条
+            if (p < translations.length && result.length > 0) {
+                result[result.length - 1] += '；' + translations.slice(p).join('；');
             }
             return result;
         }
@@ -145,7 +156,10 @@
             try {
                 // 翻译期间显示加载动画
                 showTranslationLoading();
-                const rawTranslation = await window.APIRequest.requestFullTranslation(text);
+                // 把应用分句器切好的句子传给 requestFullTranslation，模型按 [序号] 逐句输出，
+                // 与应用句子索引严格对齐，从源头规避「翻译错位」
+                const alignedSentences = window.CacheManager ? window.CacheManager.getSentences() : [];
+                const rawTranslation = await window.APIRequest.requestFullTranslation(text, alignedSentences);
                 if (rawTranslation) {
                     let displayTranslation = rawTranslation;
                     let sentenceTranslations = [];
@@ -154,15 +168,15 @@
                     // 优先按行直接对应：行数 == 原文句子数时说明模型按契约逐句输出，
                     // 直接逐行对应即可，避免二次切分（长句译文里的分号/句号被误切）再归并导致的错位。
                     const lines = String(rawTranslation || '').split('\n').map(s => s.trim()).filter(s => s.length > 0);
-                    const alignedSentences = window.CacheManager ? window.CacheManager.getSentences() : [];
                     if (alignedSentences.length > 0 && lines.length === alignedSentences.length) {
                         sentenceTranslations = lines;
                     } else if (alignedSentences.length > 0 && lines.length < alignedSentences.length) {
                         // 段数不足（模型把多句译文合并进同一条）：在句子边界处保守补切，
-                        // 仅按句末标点（。！？）/分号/换行切分，绝不按中文逗号（句内标点）切分
+                        // 仅按句末标点（。！？）/换行切分。绝不按中文逗号/分号（，；）切分——
+                        // 这两者都是句内标点，切分会把一条完整译文拦腰截断进而引发错位
                         const finer = [];
                         lines.forEach(line => {
-                            line.split(/(?<=[。！？])|[\n;；]+/).forEach(seg => {
+                            line.split(/(?<=[。！？])|\n+/).forEach(seg => {
                                 const t = seg.trim();
                                 if (t) finer.push(t);
                             });

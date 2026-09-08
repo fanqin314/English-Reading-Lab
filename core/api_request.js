@@ -734,13 +734,13 @@
         }
 
         // 兜底提取：把括号统一转为分隔符，只按句子边界切分——
-        // 换行（\n）、句末标点（。！？）与分号（；;）。绝不按中文逗号（，）切分，
-        // 因为逗号几乎总是句内标点，切分会把一条完整译文拦腰截断、进而引发跨句错位。
+        // 换行（\n）与句末标点（。！？）。绝不按中文逗号/分号（，；）切分，
+        // 因为逗号和分号几乎总是句内标点，切分会把一条完整译文拦腰截断、进而引发跨句错位。
         // 清洗每条译文并丢弃纯序号/纯标点等脚手架片段。
         function salvageTranslations(raw) {
             const tokenized = String(raw)
                 .replace(/[\[\]{}]/g, '；')
-                .split(/(?<=[。！？])|[\n;；]+/)
+                .split(/(?<=[。！？])|\n+/)
                 .map(s => cleanTranslationUnit(s))
                 .filter(s => s.length > 0 && !isScaffold(s));
             return tokenized.join('\n');
@@ -749,9 +749,11 @@
         /**
          * 请求全文翻译
          * @param {string} text - 待翻译的文本
+         * @param {Array<string>} [sentences] - 应用分句器切好的句子（可选）。传入后按 [序号] 逐句喂给
+         *   模型，使模型序号与应用句子索引一一对应，规避模型自行切分导致的整段错位。
          * @returns {Promise<string>} 翻译结果
          */
-        const requestFullTranslation = ErrorHandler.wrapAsyncFunction(async function(text) {
+        const requestFullTranslation = ErrorHandler.wrapAsyncFunction(async function(text, sentences) {
             // 输入验证
             if (!text || typeof text !== 'string') {
                 ErrorHandler.handleValidationError('文本不能为空');
@@ -765,11 +767,11 @@
             }
 
             // 使用缓存
-            // v5：全文翻译解析升级为“JSON数组 / 带序号列表 / 稳健切分”多级清洗，
-            // 可还原模型把序号、引号噪音拆成独立片段的情况；缓存键升级绕开旧版（v4）缓存。
-            const cacheKey = generateCacheKey('full_translation_v5', text);
+            // v7：把原文按应用分句器的 [序号] 逐句喂给模型并要求按同一 [序号] 逐句输出，
+            // 使模型序号与应用句子索引严格对齐，从源头修复「翻译错位」。缓存键升级绕开旧版（v6）缓存。
+            const cacheKey = generateCacheKey('full_translation_v7', text);
             return Performance.cacheAPIRequest(cacheKey, async () => {
-                const messages = Shared.buildFullTranslationMessages(text);
+                const messages = Shared.buildFullTranslationMessages(text, sentences);
 
                 try {
                     const content = await callAPI(messages, { maxTokens: 8000 });

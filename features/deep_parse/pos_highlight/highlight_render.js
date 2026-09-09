@@ -79,8 +79,23 @@
         }
     }
     
-    function highlightSentenceWords(sentenceElementId, sentenceData) {
-        const sentenceDiv = document.getElementById(sentenceElementId);
+    // 深度解析高亮使用的容器：优先深度解析区，其次旧句子容器
+    function getActiveContainer() {
+        return document.getElementById('deepParseSentencesContainer') ||
+               document.getElementById('sentencesContainer');
+    }
+
+    // 在容器内查找句子元素，避免与历史详情区同名 id 冲突（两区都渲染 id="sentence-N"）
+    function querySentenceDiv(sentenceElementId, container) {
+        if (container) {
+            return container.querySelector('#' + sentenceElementId)
+                || container.querySelector('.sentence-card[data-index="' + sentenceElementId.replace('sentence-', '') + '"] .sentence-text');
+        }
+        return document.getElementById(sentenceElementId);
+    }
+
+    function highlightSentenceWords(sentenceElementId, sentenceData, container) {
+        const sentenceDiv = querySentenceDiv(sentenceElementId, container);
         if (!sentenceDiv) return;
         
         let posList = [];
@@ -116,6 +131,7 @@
     
     function applyHighlightToAll() {
         clearAllHighlight();
+        const container = getActiveContainer();
         
         let sentenceData = {};
         if (window.CacheManager) {
@@ -140,7 +156,7 @@
         for (let idx in sentenceData) {
             const data = sentenceData[idx];
             if (data && data.pos) {
-                highlightSentenceWords(`sentence-${idx}`, data);
+                highlightSentenceWords(`sentence-${idx}`, data, container);
             }
         }
     }
@@ -151,6 +167,15 @@
     function normalizeWord(word) {
         if (typeof word !== 'string') return '';
         return word.toLowerCase().replace(/^[,.!?;:\"\']+|[,.!?;:\"\']+$/g, '');
+    }
+
+    // 点击高亮使用的容器：历史详情可见时用历史容器，否则用深度解析容器
+    function getVisibleContainer() {
+        const secondary = document.getElementById('secondaryAnalysisContainer');
+        if (secondary && secondary.style.display !== 'none') {
+            return document.getElementById('secondarySentencesContainer') || getActiveContainer();
+        }
+        return getActiveContainer();
     }
 
     /**
@@ -174,7 +199,7 @@
         }
 
         const sentenceElementId = `sentence-${sentenceIndex}`;
-        const sentenceDiv = document.getElementById(sentenceElementId);
+        const sentenceDiv = querySentenceDiv(sentenceElementId, getVisibleContainer());
         if (!sentenceDiv) {
             console.warn(`[HighlightRenderer] 找不到句子元素: ${sentenceElementId}`);
             return;
@@ -216,7 +241,7 @@
         }
 
         const sentenceElementId = `sentence-${sentenceIndex}`;
-        const sentenceDiv = document.getElementById(sentenceElementId);
+        const sentenceDiv = querySentenceDiv(sentenceElementId, getVisibleContainer());
         if (!sentenceDiv) return;
 
         const wordSpans = sentenceDiv.querySelectorAll('.word-span.click-highlight:not(.global-highlight)');
@@ -238,7 +263,7 @@
         }
 
         const sentenceElementId = `sentence-${sentenceIndex}`;
-        const sentenceDiv = document.getElementById(sentenceElementId);
+        const sentenceDiv = querySentenceDiv(sentenceElementId, getVisibleContainer());
         if (!sentenceDiv) return;
 
         const wordSpans = sentenceDiv.querySelectorAll('.word-span');

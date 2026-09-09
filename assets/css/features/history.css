@@ -1,11 +1,12 @@
-/* history.css - 历史记录样式 */
+/* history.css - 历史记录样式（60-25-15 纸感设计系统） */
 
 .history-card {
-    background: var(--card-bg);
-    border-radius: 12px;
-    border: 1px solid var(--border);
+    background: var(--study-card);
+    border-radius: var(--study-radius-lg);
+    border: 1px solid var(--study-border);
     margin-bottom: 12px;
-    padding: 14px;
+    padding: 18px 20px;
+    box-shadow: var(--study-shadow-md);
 }
 
 .history-header {
@@ -14,38 +15,66 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
     position: relative;
-    padding-right: 60px;
+    padding-right: 56px;
+}
+
+.history-header h3 {
+    font-family: var(--study-font-sans);
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--study-foreground);
+}
+
+.history-header h3 svg {
+    width: 20px;
+    height: 20px;
+    color: var(--study-primary);
 }
 
 .history-stats {
     font-size: 0.9rem;
-    color: var(--text-light);
+    color: var(--study-muted-foreground);
+    margin-left: auto;
+    font-weight: 500;
 }
 
+.history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* 历史记录条目：纸感卡片 */
 .history-item {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--border);
-    transition: background 0.2s;
-    border-radius: 10px;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--study-background);
+    border: 1px solid var(--study-border);
+    border-radius: var(--study-radius-md);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    cursor: pointer;
+}
+
+.history-item:hover {
+    border-color: var(--study-primary);
+    box-shadow: var(--study-shadow-md);
+    transform: translateY(-1px);
 }
 
 .history-item .button-container {
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.history-item:last-child {
-    border-bottom: none;
-}
-
-.history-item:hover {
-    background: var(--bg-page);
+    flex-shrink: 0;
 }
 
 .history-content {
@@ -58,146 +87,111 @@
     font-weight: 500;
     margin-bottom: 8px;
     word-break: break-word;
+    line-height: 1.5;
+    color: var(--study-foreground);
+    /* 最多显示 2 行，超出省略 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.history-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-bottom: 8px;
+}
+
+.history-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.82rem;
+    color: var(--study-muted-foreground);
+}
+
+.history-meta span svg {
+    width: 14px;
+    height: 14px;
+    color: var(--study-primary);
+    opacity: 0.8;
 }
 
 .history-timestamp {
     font-size: 0.85rem;
-    color: var(--text-light);
+    color: var(--study-muted-foreground);
 }
 
+/* 删除按钮：圆形图标按钮，跟随设计系统 */
 .history-delete-btn {
-    background: transparent;
-    position: relative;
-    padding: 5px 15px;
+    background: var(--study-muted);
+    border: 1px solid var(--study-border);
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 17px;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    border: 1px solid rgb(255 0 0);
-    border-radius: 50%;
-    outline: none;
-    overflow: hidden;
-    color: rgb(255 0 0);
-    transition: color 0.3s 0.1s ease-out;
-    text-align: center;
     width: 36px;
     height: 36px;
     padding: 0;
+    cursor: pointer;
+    color: var(--study-muted-foreground);
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    flex-shrink: 0;
 }
 
-.history-delete-btn span {
-    margin: 10px;
+.history-delete-btn svg {
+    width: 16px;
+    height: 16px;
 }
 
-.history-delete-btn::before {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    margin: auto;
-    content: "";
-    border-radius: 50%;
-    display: block;
-    width: 20em;
-    height: 20em;
-    left: -5em;
-    text-align: center;
-    transition: box-shadow 0.5s ease-out;
-    z-index: -1;
+.history-delete-btn .svgIcon path {
+    fill: currentColor;
 }
 
 .history-delete-btn:hover {
-    color: #fff;
-    border: 1px solid rgb(255 0 0);
+    color: var(--study-accent-foreground);
+    background: var(--study-accent);
+    border-color: var(--study-accent);
 }
 
-.history-delete-btn:hover::before {
-    box-shadow: inset 0 0 0 10em rgb(255 0 0);
-}
-
-.history-delete-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-/* 清空历史记录按钮 */
-.button {
-    width: 50px;
-    height: 50px;
+/* 清空历史记录按钮：圆形图标按钮 */
+.history-card .button {
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background-color: rgb(20, 20, 20);
-    border: none;
-    font-weight: 600;
+    background: var(--study-muted);
+    border: 1px solid var(--study-border);
+    color: var(--study-muted-foreground);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.164);
+    box-shadow: none;
     cursor: pointer;
-    transition-duration: .3s;
-    overflow: hidden;
     position: absolute;
     right: 0;
     top: 50%;
     transform: translateY(-50%);
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    overflow: hidden;
 }
 
-.svgIcon {
-    width: auto;
-    height: auto;
-    transition-duration: .3s;
+.history-card .button .svgIcon {
+    width: 18px;
+    height: 18px;
 }
 
-.svgIcon path {
-    fill: white;
+.history-card .button .svgIcon path {
+    fill: currentColor;
 }
 
-.history-delete-btn .svgIcon path {
-    fill: var(--danger);
+.history-card .button:hover {
+    background: var(--study-accent);
+    color: var(--study-accent-foreground);
+    border-color: var(--study-accent);
 }
 
-.history-delete-btn:hover .svgIcon path {
-    fill: white;
-}
-
-.button:hover {
-    width: 140px;
-    border-radius: 50px;
-    transition-duration: .3s;
-    background-color: rgb(255 69, 69);
-    align-items: center;
-}
-
-.button:hover .svgIcon {
-    width: 50px;
-    transition-duration: .3s;
-    transform: translateY(60%);
-}
-
-.button::before {
-    position: absolute;
-    top: -20px;
-    content: "清空";
-    color: white;
-    transition-duration: .3s;
-    font-size: 2px;
-}
-
-.button:hover::before {
-    font-size: 13px;
-    opacity: 1;
-    transform: translateY(30px);
-    transition-duration: .3s;
-}
-
-[data-theme="dark"] .button {
-    background-color: var(--card-bg);
-    box-shadow: 0px 0px 20px rgba(0, 0, 0, 0.3);
-}
-
-[data-theme="dark"] .button:hover {
-    background-color: rgb(255, 69, 69);
+.history-card .button::before {
+    content: none;
 }

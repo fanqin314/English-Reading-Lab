@@ -96,7 +96,10 @@
             }
             if (posList.length === 0) continue;
 
-            const sentenceDiv = document.getElementById('sentence-' + idx);
+            // 在可见的历史详情容器内查找句子，避免与隐藏的深度解析区同名 id 冲突
+            // （深度解析区与历史详情区都渲染 id="sentence-N" 的元素，全局 getElementById 会取到隐藏的那份）
+            const sentenceDiv = container.querySelector('.sentence-card[data-index="' + idx + '"] .sentence-text')
+                || container.querySelector('#sentence-' + idx);
             if (!sentenceDiv) continue;
 
             const spans = sentenceDiv.querySelectorAll('.word-span');

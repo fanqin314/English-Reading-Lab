@@ -103,6 +103,7 @@
         // 历史记录列表区域
         historyListContainer = document.createElement('div');
         historyListContainer.id = 'historyList';
+        historyListContainer.className = 'history-list';
         
         // 使用事件委托处理点击事件
         historyListContainer.addEventListener('click', handleHistoryListClick);
@@ -146,17 +147,29 @@
             const contentDiv = document.createElement('div');
             contentDiv.className = 'history-content';
             
-            // 英文原文
+            // 英文原文（2 行截断预览）
             const textP = document.createElement('p');
             textP.className = 'history-text';
             textP.innerText = item.originalText || item.text;
             contentDiv.appendChild(textP);
             
-            // 时间戳
-            const timestampP = document.createElement('p');
-            timestampP.className = 'history-timestamp';
-            timestampP.innerText = formatTimestamp(item.id || item.timestamp);
-            contentDiv.appendChild(timestampP);
+            // 元信息：句子数 / 词数 / 时间戳
+            const sentences = (item.sentences && item.sentences.length) ? item.sentences.length : 0;
+            const words = countWords(item.originalText || item.text);
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'history-meta';
+            metaDiv.innerHTML = `
+                <span title="句子数">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>${sentences} 句
+                </span>
+                <span title="词数">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>${words} 词
+                </span>
+                <span title="时间">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>${formatTimestamp(item.id || item.timestamp)}
+                </span>
+            `;
+            contentDiv.appendChild(metaDiv);
             
             // 删除按钮
             const deleteBtn = document.createElement('button');
@@ -371,6 +384,12 @@
         }
     }
     
+    // 统计文本词数（按空白切分）
+    function countWords(text) {
+        if (!text || typeof text !== 'string') return 0;
+        return text.trim().split(/\s+/).filter(Boolean).length;
+    }
+
     // 格式化时间戳
     function formatTimestamp(timestamp) {
         const date = new Date(Number(timestamp));
